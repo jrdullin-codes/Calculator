@@ -4,12 +4,91 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculator</title>
-  <script src="mini-coi.js"></script>
   <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
   <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f0f0; }
+    .calc { width: 320px; max-width: 100%; margin: 40px auto; }
+    #display { font-size: 32px; text-align: right; padding: 10px; overflow: hidden; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    button { font-size: 20px; padding: 14px 0; cursor: pointer; }
+    .wide { grid-column: span 2; }
+  </style>
 </head>
 <body>
-  <h1>Calculator</h1>
-  <script type="py" src="Calculator.py" terminal worker></script>
+  <div class="calc">
+    <div id="display">0</div>
+    <div class="keys">
+      <button>AC</button><button>+/-</button><button>%</button><button>÷</button>
+      <button>7</button><button>8</button><button>9</button><button>×</button>
+      <button>4</button><button>5</button><button>6</button><button>-</button>
+      <button>1</button><button>2</button><button>3</button><button>+</button>
+      <button>0</button><button>.</button><button class="wide">=</button>
+    </div>
+  </div>
+
+  <script type="py">
+from pyscript import document, when
+
+display = document.querySelector("#display")
+
+first = None
+operator = None
+new_number = True
+
+
+def show(number):
+    display.textContent = f"{number:.12g}"
+
+
+def calculate(a, op, b):
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "×":
+        return a * b
+    return a / b
+
+
+@when("click", ".keys button")
+def click(event):
+    global first, operator, new_number
+    value = event.target.textContent
+
+    if value == "AC":
+        first, operator, new_number = None, None, True
+        display.textContent = "0"
+    elif display.textContent == "Error":
+        return
+    elif value in "0123456789":
+        if new_number or display.textContent == "0":
+            display.textContent = value
+        else:
+            display.textContent += value
+        new_number = False
+    elif value == ".":
+        if new_number:
+            display.textContent = "0."
+            new_number = False
+        elif "." not in display.textContent:
+            display.textContent += "."
+    elif value == "+/-":
+        show(float(display.textContent) * -1)
+    elif value == "%":
+        show(float(display.textContent) / 100)
+    else:
+        current = float(display.textContent)
+        if operator and (not new_number or value == "="):
+            if operator == "÷" and current == 0:
+                display.textContent = "Error"
+                first, operator, new_number = None, None, True
+                return
+            current = calculate(first, operator, current)
+            show(current)
+        first = current
+        operator = None if value == "=" else value
+        new_number = True
+  </script>
 </body>
 </html>
